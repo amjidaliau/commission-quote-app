@@ -32,13 +32,13 @@ npm install
 npm run dev
 ```
 
-Then open **http://localhost:5173**.
+Then open **http://localhost:5190**. (Port 5190 rather than Vite's usual 5173, so it doesn't clash with other local projects.)
 
 `npm run dev` first runs `npm run setup`, which creates `.env` from `.env.example` with a freshly generated vendor API key, if `.env` does not exist yet. It then starts three processes:
 
 | Process  | URL                   | What it is                                             |
 | -------- | --------------------- | ------------------------------------------------------ |
-| `web`    | http://localhost:5173 | React app (Vite dev server, proxies `/api` to the BFF) |
+| `web`    | http://localhost:5190 | React app (Vite dev server, proxies `/api` to the BFF) |
 | `api`    | http://127.0.0.1:4000 | Backend-for-frontend                                   |
 | `vendor` | http://127.0.0.1:4010 | Mock vendor Commission Quote API                       |
 
@@ -78,7 +78,7 @@ Only the web container is published. nginx serves the built app and proxies `/ap
 ## Running the tests
 
 ```bash
-npm test                 # all 136 tests, about 2 seconds
+npm test                 # all 145 tests, about 2 seconds
 npm run test:coverage    # with a coverage report
 npm run check            # everything CI runs: lint, format, typecheck, tests, build
 ```
@@ -163,6 +163,8 @@ I built this with **Claude Code** (Anthropic) as a pair programmer, working in t
 - **Code generation:** Claude Code wrote most of the first drafts: the Fastify services, the vendor client, the React components and the CSS, the Dockerfile and the CI workflow.
 - **Tests:** Claude Code drafted the test suites from the edge cases we listed. Running them caught issues that were then fixed, and in one case showed that a test's own expectation about the retry budget was wrong, so the test was corrected to match the intended behaviour.
 - **Verification:** beyond the automated tests, the stack was run locally and in Docker, and checked in a browser: the success path, forced vendor failures, validation, phone width, and the production build under its Content-Security-Policy. That browser check found an nginx header-inheritance problem that the tests could not, now fixed.
+- **Browser testing:** a scripted pass in Chrome covered every state: validation (12 bad inputs), keyboard-only use, double clicks, the vendor failing, hanging and recovering, the BFF being down, the rate limit, phone width, dark mode and the production Docker build. It found five problems the unit tests had not: an error message pointing at a reference that wasn't shown, an amount losing its trailing zero (`250,000.5`), the out-of-date notice appearing when nothing had really changed, a header that wrapped on phones, and vendor-attempt logs missing the request ID. All five are fixed and now covered by tests.
+- **Visual design:** the theme follows the lender's public brand palette and typeface (burgundy, plum and red; Mulish, self-hosted). It deliberately uses no logo or brand name, because the repository is public. See [DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md#9-visual-design-brand-palette-without-the-logo).
 - **Docs:** Claude Code drafted this README and `docs/DESIGN_DECISIONS.md` from our discussion; I edited them.
 
 I have reviewed all of the code and can walk through any part of it, including the trade-offs listed below.

@@ -29,7 +29,8 @@ interface QuoteFormProps {
   /** Field errors the server returned (should be rare: the same schema runs client side). */
   serverFieldErrors?: FieldErrors;
   onSubmit: (request: QuoteRequest) => void;
-  onEdit?: () => void;
+  /** Called with the raw values after every change. */
+  onEdit?: (values: LoanFormValues) => void;
 }
 
 export function QuoteForm({ busy, serverFieldErrors, onSubmit, onEdit }: QuoteFormProps) {
@@ -58,7 +59,7 @@ export function QuoteForm({ busy, serverFieldErrors, onSubmit, onEdit }: QuoteFo
   function update(field: FieldName, value: string) {
     const next = { ...values, [field]: value };
     setValues(next);
-    onEdit?.();
+    onEdit?.(next);
     // After the first submit, keep errors in step with what the user types.
     if (submitted) {
       const result = parseLoanForm(next);
@@ -106,7 +107,9 @@ export function QuoteForm({ busy, serverFieldErrors, onSubmit, onEdit }: QuoteFo
       noValidate
       aria-labelledby={`${id}-title`}
     >
-      <h2 id={`${id}-title`}>Loan details</h2>
+      <h2 id={`${id}-title`} className="card-title">
+        Loan details
+      </h2>
 
       <div className={`field ${errors.loanAmount ? 'has-error' : ''}`}>
         <label htmlFor={`${id}-amount`}>Loan amount</label>

@@ -122,4 +122,25 @@ The brief fixes the field names, not their units or limits. These are my assumpt
 
 Randomness and time are injected (`random`, `sleep`, `now`), so tests that exercise failures are deterministic and never flaky.
 
-**Not covered:** browser end-to-end tests (Playwright). See "What I'd do next" in the README.
+**Also done by hand:** a full browser pass in Chrome (recorded in the README's AI usage section), which found five issues now covered by tests.
+
+**Not covered:** automated browser end-to-end tests (Playwright). See "What I'd do next" in the README.
+
+## 9. Visual design: brand palette without the logo
+
+**Decision:**
+
+- The UI uses the lender's public brand palette (burgundy `#870E40`, plum `#58003A` to red `#DE313B` gradients, deep plum headings) and its typeface, Mulish.
+- It uses **no logo, brand name or other brand assets**. The header says "Lending Platform · Commission Quotes" with a neutral mark.
+- Light theme is the default, matching the brand. A dark theme is available from a header toggle and remembered per browser.
+
+**Why:**
+
+- It shows the tool fitting into the lender's product family, which is how an internal tool would really ship.
+- **The repository is public.** A page carrying a bank's logo and name could be mistaken for an official bank page, which is exactly the look-alike risk a bank's security team works against. Palette and type give the feel without that risk.
+- **The font is self-hosted** (from npm, bundled by Vite) rather than loaded from Google Fonts. The strict Content-Security-Policy stays `'self'`-only, and no staff browsing data goes to a third party.
+- Every colour is a token in one block at the top of `styles.css`. Applying the official design system later is a change to that block, plus the real logo in the header.
+
+**Cost:** the colours are matched to the public website, not taken from an official design-system package.
+
+**Revisit if:** the bank's design system (tokens, components, logo usage rules) is available. Use it instead.
