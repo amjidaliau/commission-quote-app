@@ -1,0 +1,20 @@
+{
+  "name": "@cq/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend-for-frontend: validates quote requests, holds the vendor API key, calls the vendor with timeouts and retries.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cq/contract": "^0.1.0",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
+    "fastify": "^5.12.8",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  }
+}
