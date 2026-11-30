@@ -41,8 +41,13 @@ export function errorCopy(error: QuoteApiError): ErrorCopy {
       return {
         title: 'Couldn’t generate the quote',
         description: error.retryable
-          ? 'Please try again. If it keeps failing, contact support with the reference below.'
-          : 'Contact support with the reference below so we can look into it.',
+          ? `Please try again. If it keeps failing, contact support${withReference(error)}.`
+          : `Contact support${withReference(error)} so we can look into it.`,
       };
   }
+}
+
+/** Only point at a reference when there is one: if our server never answered, there is no ID. */
+function withReference(error: QuoteApiError): string {
+  return error.requestId ? ' with the reference below' : '';
 }

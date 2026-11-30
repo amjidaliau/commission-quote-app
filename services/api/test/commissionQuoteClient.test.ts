@@ -207,8 +207,8 @@ describe('createQuote', () => {
       context,
     );
     expect(attempts).toEqual([
-      { attempt: 1, outcome: 'unavailable', status: 503, durationMs: 0 },
-      { attempt: 2, outcome: 'success', status: 200, durationMs: 0 },
+      { requestId: 'req-12345678', attempt: 1, outcome: 'unavailable', status: 503, durationMs: 0 },
+      { requestId: 'req-12345678', attempt: 2, outcome: 'success', status: 200, durationMs: 0 },
     ]);
   });
 });

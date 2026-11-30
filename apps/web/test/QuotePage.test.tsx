@@ -152,4 +152,15 @@ describe('QuotePage', () => {
       'The loan details have changed since this quote',
     );
   });
+
+  it('keeps the quote current when a field is changed and changed back', async () => {
+    const { fill, submit, user } = setup(vi.fn<RequestQuote>().mockResolvedValue(quote));
+    await fill();
+    await submit();
+    await screen.findByTestId('total-commission');
+    await user.click(screen.getByRole('radio', { name: /high/i }));
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /low/i }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 });

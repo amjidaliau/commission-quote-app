@@ -48,6 +48,8 @@ export interface CommissionQuoteClient {
 }
 
 export interface VendorAttemptLog {
+  /** Same ID the user sees as the error reference, so support can find every attempt. */
+  requestId: string;
   attempt: number;
   outcome: 'success' | VendorFailureKind;
   status?: number;
@@ -109,7 +111,13 @@ export function createCommissionQuoteClient(
       ? AbortSignal.any([timeoutSignal, context.signal])
       : timeoutSignal;
     const log = (outcome: VendorAttemptLog['outcome'], status?: number) =>
-      onAttempt?.({ attempt, outcome, status, durationMs: now() - started });
+      onAttempt?.({
+        requestId: context.requestId,
+        attempt,
+        outcome,
+        status,
+        durationMs: now() - started,
+      });
     const fail = (
       kind: VendorFailureKind,
       message: string,
