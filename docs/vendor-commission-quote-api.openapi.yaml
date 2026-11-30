@@ -1,0 +1,131 @@
+openapi: 3.1.0
+info:
+  title: Vendor Commission Quote API (as mocked)
+  version: 1.0.0
+  description: |
+    The third-party vendor Commission Quote API as we understand the agreed contract.
+    services/vendor-mock implements it; packages/contract mirrors the payload schemas in code.
+
+    Agreed by the vendor: the request fields, the response fields, and the api-key header.
+    Our assumptions, to confirm with the vendor before go-live, are marked "ASSUMPTION".
+servers:
+  - url: http://127.0.0.1:4010
+    description: Local mock
+security:
+  - apiKey: []
+paths:
+  /v1/commission-quotes:
+    post:
+      operationId: createCommissionQuote
+      summary: Calculate a commission quote for a loan
+      description: |
+        ASSUMPTION: the path and the POST method. The contract fixes the payloads, not the URL.
+      parameters:
+        - name: idempotency-key
+          in: header
+          required: false
+          description: |
+            ASSUMPTION (extension we would ask the vendor for). Replaying a request with the same
+            key returns the original quote, so a client may safely retry after a timeout.
+            Reusing a key with a different body returns 422.
+          schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' }
+        - name: x-request-id
+          in: header
+          required: false
+          description: Correlation ID echoed into the vendor's logs.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteRequest' }
+            example: { loanAmount: 500000, loanTermInMonths: 360, riskBand: LOW }
+      responses:
+        '200':
+          description: Quote calculated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuoteResponse' }
+              example:
+                {
+                  quoteId: CQ-0b9f3c1e-6c2a-4f8e-9a51-3d2f7f0d8c11,
+                  commissionRate: 0.0065,
+                  totalCommission: 3250,
+                }
+        '400': { $ref: '#/components/responses/Error' }
+        '401':
+          description: Missing or invalid api-key. Checked before the body is validated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '415': { $ref: '#/components/responses/Error' }
+        '422':
+          description: idempotency-key reused with a different request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+        '503':
+          description: Temporarily unavailable. May carry Retry-After (seconds).
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '504': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: api-key
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    QuoteRequest:
+      type: object
+      additionalProperties: false
+      required: [loanAmount, loanTermInMonths, riskBand]
+      properties:
+        loanAmount:
+          type: number
+          description: AUD, at most 2 decimal places. Limits are our platform's guard rails (ASSUMPTION).
+          minimum: 1000
+          maximum: 10000000
+        loanTermInMonths:
+          type: integer
+          minimum: 1
+          maximum: 360
+        riskBand:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+    QuoteResponse:
+      type: object
+      required: [quoteId, commissionRate, totalCommission]
+      properties:
+        quoteId: { type: string }
+        commissionRate:
+          type: number
+          description: ASSUMPTION. A decimal fraction, so 0.0065 means 0.65%.
+          minimum: 0
+          maximum: 1
+        totalCommission:
+          type: number
+          description: AUD, rounded to the cent.
+          minimum: 0
+    Error:
+      description: |
+        Shape used by the mock. The real vendor's error body is not part of the agreed contract,
+        so the BFF never depends on it: it decides from the HTTP status only.
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
