@@ -9,8 +9,6 @@ Browser (React)  ──/api/quotes──▶  BFF (Fastify)  ──api-key──�
                                        validation, error mapping
 ```
 
-**Live demo:** https://lender.amjid.au (the vendor is the mock, so about one quote in 70 shows an error on purpose).
-
 ## Contents
 
 - [Installation](#installation)
