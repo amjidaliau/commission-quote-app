@@ -1,0 +1,42 @@
+{
+  "name": "commission-quote-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Commission Quote app: React web client, a backend-for-frontend, and a mock of the third-party vendor Commission Quote API.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup-env.mjs",
+    "predev": "node scripts/setup-env.mjs",
+    "dev": "concurrently --kill-others-on-fail --names vendor,api,web --prefix-colors magenta,cyan,green \"npm:dev -w @cq/vendor-mock\" \"npm:dev -w @cq/api\" \"npm:dev -w @cq/web\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build": "npm run build -w @cq/web",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "@vitest/coverage-v8": "^5.1.2",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
