@@ -57,7 +57,9 @@ describe('authentication', () => {
 
   it('accepts any configured key, to allow rotation', async () => {
     const app = build({ apiKeys: ['old-key-0123456789abc', API_KEY] });
-    expect((await postQuote(app, body, { 'api-key': 'old-key-0123456789abc' })).statusCode).toBe(200);
+    expect((await postQuote(app, body, { 'api-key': 'old-key-0123456789abc' })).statusCode).toBe(
+      200,
+    );
     expect((await postQuote(app, body)).statusCode).toBe(200);
   });
 
@@ -151,7 +153,7 @@ describe('simulated network conditions', () => {
   it('fails at roughly the configured rate', () => {
     const chaos = { ...NO_CHAOS, failureRate: 0.2, timeoutRate: 0.05 };
     let seed = 42;
-    const lcg = () => ((seed = (seed * 1_664_525 + 1_013_904_223) % 2 ** 32) / 2 ** 32);
+    const lcg = () => (seed = (seed * 1_664_525 + 1_013_904_223) % 2 ** 32) / 2 ** 32;
     const outcomes = Array.from({ length: 10_000 }, () => decideChaos(chaos, lcg).kind);
     const failed = outcomes.filter((k) => k !== 'ok').length / outcomes.length;
     expect(failed).toBeGreaterThan(0.22);

@@ -80,7 +80,9 @@ function parseRetryAfterMs(header: string | null): number | undefined {
   return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : undefined;
 }
 
-export function createCommissionQuoteClient(options: CommissionQuoteClientOptions): CommissionQuoteClient {
+export function createCommissionQuoteClient(
+  options: CommissionQuoteClientOptions,
+): CommissionQuoteClient {
   const {
     apiKey,
     timeoutMs,
@@ -103,10 +105,17 @@ export function createCommissionQuoteClient(options: CommissionQuoteClientOption
   ): Promise<{ quote: QuoteResponse } | { error: VendorError; retryAfterMs?: number }> {
     const started = now();
     const timeoutSignal = AbortSignal.timeout(attemptTimeoutMs);
-    const signal = context.signal ? AbortSignal.any([timeoutSignal, context.signal]) : timeoutSignal;
+    const signal = context.signal
+      ? AbortSignal.any([timeoutSignal, context.signal])
+      : timeoutSignal;
     const log = (outcome: VendorAttemptLog['outcome'], status?: number) =>
       onAttempt?.({ attempt, outcome, status, durationMs: now() - started });
-    const fail = (kind: VendorFailureKind, message: string, status?: number, retryAfterMs?: number) => {
+    const fail = (
+      kind: VendorFailureKind,
+      message: string,
+      status?: number,
+      retryAfterMs?: number,
+    ) => {
       log(kind, status);
       return { error: new VendorError(kind, message, { status, attempts: attempt }), retryAfterMs };
     };
@@ -127,7 +136,8 @@ export function createCommissionQuoteClient(options: CommissionQuoteClientOption
       });
     } catch (cause) {
       if (context.signal?.aborted) return fail('aborted', 'The caller cancelled the request.');
-      if (timeoutSignal.aborted) return fail('timeout', `No vendor response within ${attemptTimeoutMs} ms.`);
+      if (timeoutSignal.aborted)
+        return fail('timeout', `No vendor response within ${attemptTimeoutMs} ms.`);
       return fail('unavailable', `Could not reach the vendor: ${(cause as Error).message}`);
     }
 
@@ -151,7 +161,8 @@ export function createCommissionQuoteClient(options: CommissionQuoteClientOption
     try {
       body = await response.json();
     } catch {
-      if (timeoutSignal.aborted) return fail('timeout', 'The vendor response did not finish in time.', status);
+      if (timeoutSignal.aborted)
+        return fail('timeout', 'The vendor response did not finish in time.', status);
       return fail('bad_response', 'Vendor response is not valid JSON.', status);
     }
     const parsed = quoteResponseSchema.safeParse(body);
@@ -179,9 +190,10 @@ export function createCommissionQuoteClient(options: CommissionQuoteClientOption
 
         // Exponential backoff with full jitter spreads retries out so many clients recovering from
         // the same outage do not hit the vendor in lockstep. A vendor Retry-After wins, capped.
-        const backoffMs = result.retryAfterMs !== undefined
-          ? Math.min(result.retryAfterMs, MAX_RETRY_AFTER_MS)
-          : Math.round(random() * backoffBaseMs * 2 ** (attempt - 1));
+        const backoffMs =
+          result.retryAfterMs !== undefined
+            ? Math.min(result.retryAfterMs, MAX_RETRY_AFTER_MS)
+            : Math.round(random() * backoffBaseMs * 2 ** (attempt - 1));
         // Only retry if there is time left for the wait plus a meaningful attempt.
         if (deadline - now() < backoffMs + 250) break;
         await sleep(backoffMs);

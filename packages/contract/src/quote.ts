@@ -84,7 +84,9 @@ export function toFieldErrors(error: z.ZodError): FieldErrors {
   for (const issue of error.issues) {
     const field = issue.path.length > 0 ? String(issue.path[0]) : 'form';
     const message =
-      issue.code === 'unrecognized_keys' ? `Unexpected field: ${issue.keys.join(', ')}` : issue.message;
+      issue.code === 'unrecognized_keys'
+        ? `Unexpected field: ${issue.keys.join(', ')}`
+        : issue.message;
     (out[field] ??= []).push(message);
   }
   return out as FieldErrors;

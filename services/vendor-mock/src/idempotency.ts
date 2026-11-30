@@ -14,9 +14,7 @@ export interface StoredResponse {
 }
 
 export type IdempotencyLookup =
-  | { kind: 'miss' }
-  | { kind: 'replay'; body: unknown }
-  | { kind: 'conflict' };
+  { kind: 'miss' } | { kind: 'replay'; body: unknown } | { kind: 'conflict' };
 
 export function fingerprint(payload: unknown): string {
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex');

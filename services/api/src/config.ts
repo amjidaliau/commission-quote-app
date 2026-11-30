@@ -25,7 +25,9 @@ export type ApiConfig = z.infer<typeof envSchema>;
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const result = envSchema.safeParse(env);
   if (!result.success) {
-    const details = result.error.issues.map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`);
+    const details = result.error.issues.map(
+      (i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`,
+    );
     throw new Error(`Invalid API configuration:\n${details.join('\n')}`);
   }
   return result.data;

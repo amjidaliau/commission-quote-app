@@ -77,11 +77,17 @@ export function buildVendorApp(options: VendorAppOptions) {
         typeof rawKey === 'string' && SAFE_TOKEN_PATTERN.test(rawKey) ? rawKey : undefined;
       if (idempotencyKey) {
         const previous = idempotency.lookup(idempotencyKey, parsed.data);
-        if (previous.kind === 'replay') return reply.header('idempotent-replay', 'true').send(previous.body);
+        if (previous.kind === 'replay')
+          return reply.header('idempotent-replay', 'true').send(previous.body);
         if (previous.kind === 'conflict') {
           return reply
             .code(422)
-            .send(vendorError('IDEMPOTENCY_KEY_REUSED', 'This idempotency-key was used with a different request.'));
+            .send(
+              vendorError(
+                'IDEMPOTENCY_KEY_REUSED',
+                'This idempotency-key was used with a different request.',
+              ),
+            );
         }
       }
 

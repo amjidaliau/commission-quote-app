@@ -10,7 +10,10 @@ const context = { requestId: 'req-12345678', idempotencyKey: 'idem-12345678' };
 const quote = { quoteId: 'CQ-1', commissionRate: 0.0065, totalCommission: 3250 };
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', ...headers },
+  });
 
 function client(fetchImpl: typeof fetch, overrides: Partial<CommissionQuoteClientOptions> = {}) {
   return createCommissionQuoteClient({
@@ -59,7 +62,9 @@ describe('createQuote', () => {
       .mockResolvedValueOnce(json(200, quote));
     await expect(client(fetchMock).createQuote(request, context)).resolves.toEqual(quote);
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    const keys = fetchMock.mock.calls.map(([, init]) => (init?.headers as Record<string, string>)['idempotency-key']);
+    const keys = fetchMock.mock.calls.map(
+      ([, init]) => (init?.headers as Record<string, string>)['idempotency-key'],
+    );
     expect(new Set(keys)).toEqual(new Set(['idem-12345678']));
   });
 
@@ -98,8 +103,13 @@ describe('createQuote', () => {
       new Promise((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
       });
-    const fetchMock = vi.fn<typeof fetch>(hang).mockImplementationOnce(hang).mockResolvedValueOnce(json(200, quote));
-    await expect(client(fetchMock, { timeoutMs: 20 }).createQuote(request, context)).resolves.toEqual(quote);
+    const fetchMock = vi
+      .fn<typeof fetch>(hang)
+      .mockImplementationOnce(hang)
+      .mockResolvedValueOnce(json(200, quote));
+    await expect(
+      client(fetchMock, { timeoutMs: 20 }).createQuote(request, context),
+    ).resolves.toEqual(quote);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -110,7 +120,9 @@ describe('createQuote', () => {
           init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
         }),
     );
-    const error = await failureOf(client(hang, { timeoutMs: 10, maxRetries: 1 }).createQuote(request, context));
+    const error = await failureOf(
+      client(hang, { timeoutMs: 10, maxRetries: 1 }).createQuote(request, context),
+    );
     expect(error.kind).toBe('timeout');
     expect(hang).toHaveBeenCalledTimes(2);
   });
@@ -122,7 +134,10 @@ describe('createQuote', () => {
       return json(503, {});
     });
     const error = await failureOf(
-      client(fetchMock, { totalBudgetMs: 1_500, maxRetries: 5, now: () => clock }).createQuote(request, context),
+      client(fetchMock, { totalBudgetMs: 1_500, maxRetries: 5, now: () => clock }).createQuote(
+        request,
+        context,
+      ),
     );
     expect(error.kind).toBe('unavailable');
     // Attempt 1 ends at 900 ms, leaving time for one more; attempt 2 ends past the budget.
@@ -146,10 +161,11 @@ describe('createQuote', () => {
     const waits: number[] = [];
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(json(500, {}));
     await failureOf(
-      client(fetchMock, { sleep: async (ms) => void waits.push(ms), random: () => 1, backoffBaseMs: 100 }).createQuote(
-        request,
-        context,
-      ),
+      client(fetchMock, {
+        sleep: async (ms) => void waits.push(ms),
+        random: () => 1,
+        backoffBaseMs: 100,
+      }).createQuote(request, context),
     );
     expect(waits).toEqual([100, 200]);
   });
@@ -173,15 +189,23 @@ describe('createQuote', () => {
           caller.abort();
         }),
     );
-    const error = await failureOf(client(fetchMock).createQuote(request, { ...context, signal: caller.signal }));
+    const error = await failureOf(
+      client(fetchMock).createQuote(request, { ...context, signal: caller.signal }),
+    );
     expect(error.kind).toBe('aborted');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('reports each attempt for observability', async () => {
     const attempts: unknown[] = [];
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(json(503, {})).mockResolvedValueOnce(json(200, quote));
-    await client(fetchMock, { onAttempt: (a) => attempts.push(a), now: () => 0 }).createQuote(request, context);
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json(503, {}))
+      .mockResolvedValueOnce(json(200, quote));
+    await client(fetchMock, { onAttempt: (a) => attempts.push(a), now: () => 0 }).createQuote(
+      request,
+      context,
+    );
     expect(attempts).toEqual([
       { attempt: 1, outcome: 'unavailable', status: 503, durationMs: 0 },
       { attempt: 2, outcome: 'success', status: 200, durationMs: 0 },

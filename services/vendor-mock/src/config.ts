@@ -12,14 +12,23 @@ const envSchema = z
     /** Comma-separated list of accepted keys, so keys can be rotated with an overlap. */
     VENDOR_API_KEYS: z
       .string({ error: 'VENDOR_API_KEYS is required. Run `npm run setup` to create .env.' })
-      .transform((value) => value.split(',').map((key) => key.trim()).filter(Boolean))
-      .pipe(z.array(z.string().min(16, 'Each vendor API key must be at least 16 characters')).min(1)),
+      .transform((value) =>
+        value
+          .split(',')
+          .map((key) => key.trim())
+          .filter(Boolean),
+      )
+      .pipe(
+        z.array(z.string().min(16, 'Each vendor API key must be at least 16 characters')).min(1),
+      ),
     VENDOR_FAILURE_RATE: rate.default(0.2),
     VENDOR_TIMEOUT_RATE: rate.default(0.05),
     VENDOR_HANG_MS: ms.default(10_000),
     VENDOR_MIN_LATENCY_MS: ms.default(150),
     VENDOR_MAX_LATENCY_MS: ms.default(900),
-    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
   })
   .refine((env) => env.VENDOR_FAILURE_RATE + env.VENDOR_TIMEOUT_RATE <= 1, {
     error: 'VENDOR_FAILURE_RATE + VENDOR_TIMEOUT_RATE must not exceed 1',
@@ -36,7 +45,9 @@ export interface VendorConfig {
 export function loadVendorConfig(env: NodeJS.ProcessEnv = process.env): VendorConfig {
   const result = envSchema.safeParse(env);
   if (!result.success) {
-    const details = result.error.issues.map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`);
+    const details = result.error.issues.map(
+      (i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`,
+    );
     throw new Error(`Invalid vendor mock configuration:\n${details.join('\n')}`);
   }
   const e = result.data;

@@ -31,7 +31,9 @@ export async function buildApiApp(options: ApiAppOptions) {
     // are never echoed raw into logs or headers.
     genReqId: (req) => {
       const incoming = req.headers[REQUEST_ID_HEADER];
-      return typeof incoming === 'string' && SAFE_TOKEN_PATTERN.test(incoming) ? incoming : randomUUID();
+      return typeof incoming === 'string' && SAFE_TOKEN_PATTERN.test(incoming)
+        ? incoming
+        : randomUUID();
     },
   });
 
@@ -53,9 +55,14 @@ export async function buildApiApp(options: ApiAppOptions) {
 
   app.setErrorHandler(errorHandler);
   app.setNotFoundHandler((request, reply) => {
-    reply.code(404).send(
-      toErrorBody({ status: 404, code: 'NOT_FOUND', message: 'No such endpoint.', retryable: false }, request.id),
-    );
+    reply
+      .code(404)
+      .send(
+        toErrorBody(
+          { status: 404, code: 'NOT_FOUND', message: 'No such endpoint.', retryable: false },
+          request.id,
+        ),
+      );
   });
 
   app.get('/healthz', async () => ({ status: 'ok' }));

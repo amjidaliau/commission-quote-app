@@ -46,7 +46,12 @@ function mapVendorError(error: VendorError): Mapped {
       };
     case 'aborted':
       // The client is gone; this status is only for the logs.
-      return { status: 499 as number, code: 'UPSTREAM_ERROR', message: 'Request cancelled.', retryable: false };
+      return {
+        status: 499 as number,
+        code: 'UPSTREAM_ERROR',
+        message: 'Request cancelled.',
+        retryable: false,
+      };
     case 'auth':
     case 'rejected':
     case 'bad_response':
@@ -66,13 +71,28 @@ function mapFrameworkError(error: FastifyError): Mapped | undefined {
     return { status, code: 'RATE_LIMITED', message: 'Too many quote requests.', retryable: true };
   }
   if (status === 413) {
-    return { status, code: 'PAYLOAD_TOO_LARGE', message: 'The request is too large.', retryable: false };
+    return {
+      status,
+      code: 'PAYLOAD_TOO_LARGE',
+      message: 'The request is too large.',
+      retryable: false,
+    };
   }
   if (status === 415) {
-    return { status, code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Send the request as JSON.', retryable: false };
+    return {
+      status,
+      code: 'UNSUPPORTED_MEDIA_TYPE',
+      message: 'Send the request as JSON.',
+      retryable: false,
+    };
   }
   if (status >= 400 && status < 500) {
-    return { status: 400, code: 'VALIDATION_ERROR', message: 'The request body is not valid JSON.', retryable: false };
+    return {
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'The request body is not valid JSON.',
+      retryable: false,
+    };
   }
   return undefined;
 }
@@ -84,7 +104,9 @@ export function toErrorBody(mapped: Mapped, requestId: string): ApiErrorBody {
       message: mapped.message,
       retryable: mapped.retryable,
       requestId,
-      ...(mapped.fieldErrors ? { fieldErrors: mapped.fieldErrors as Record<string, string[]> } : {}),
+      ...(mapped.fieldErrors
+        ? { fieldErrors: mapped.fieldErrors as Record<string, string[]> }
+        : {}),
     },
   };
 }

@@ -12,11 +12,13 @@ import { createCommissionQuoteClient } from '../src/vendor/commissionQuoteClient
 const VENDOR_KEY = 'integration-vendor-key-0123';
 const valid = { loanAmount: 750_000, loanTermInMonths: 300, riskBand: 'HIGH' };
 
-async function startStack({ vendorChaos = NO_CHAOS, apiKey = VENDOR_KEY, random = Math.random } = {} as {
-  vendorChaos?: ChaosConfig;
-  apiKey?: string;
-  random?: () => number;
-}) {
+async function startStack(
+  { vendorChaos = NO_CHAOS, apiKey = VENDOR_KEY, random = Math.random } = {} as {
+    vendorChaos?: ChaosConfig;
+    apiKey?: string;
+    random?: () => number;
+  },
+) {
   const vendor = buildVendorApp({ apiKeys: [VENDOR_KEY], chaos: vendorChaos, random });
   const vendorUrl = await vendor.listen({ host: '127.0.0.1', port: 0 });
   const api = await buildApiApp({
@@ -46,13 +48,26 @@ describe('BFF and mock vendor together', () => {
   it('produces a contract-valid quote', async () => {
     const res = await stack.api.inject({ method: 'POST', url: '/api/quotes', payload: valid });
     expect(res.statusCode).toBe(200);
-    expect(quoteResponseSchema.parse(res.json())).toMatchObject({ commissionRate: 0.004, totalCommission: 3000 });
+    expect(quoteResponseSchema.parse(res.json())).toMatchObject({
+      commissionRate: 0.004,
+      totalCommission: 3000,
+    });
   });
 
   it('returns the same quote when the browser repeats an idempotency key', async () => {
     const headers = { 'idempotency-key': 'same-click-1234' };
-    const a = await stack.api.inject({ method: 'POST', url: '/api/quotes', payload: valid, headers });
-    const b = await stack.api.inject({ method: 'POST', url: '/api/quotes', payload: valid, headers });
+    const a = await stack.api.inject({
+      method: 'POST',
+      url: '/api/quotes',
+      payload: valid,
+      headers,
+    });
+    const b = await stack.api.inject({
+      method: 'POST',
+      url: '/api/quotes',
+      payload: valid,
+      headers,
+    });
     expect(b.json().quoteId).toBe(a.json().quoteId);
   });
 });

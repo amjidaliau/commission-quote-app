@@ -16,7 +16,9 @@ describe('commissionRateBps', () => {
 
 describe('calculateCommission', () => {
   it('returns the rate as a decimal fraction and the commission in dollars', () => {
-    expect(calculateCommission({ loanAmount: 500_000, loanTermInMonths: 360, riskBand: 'LOW' })).toEqual({
+    expect(
+      calculateCommission({ loanAmount: 500_000, loanTermInMonths: 360, riskBand: 'LOW' }),
+    ).toEqual({
       commissionRate: 0.0065,
       totalCommission: 3250,
     });
@@ -25,17 +27,20 @@ describe('calculateCommission', () => {
   it('rounds to the nearest cent without floating point drift', () => {
     // 1,234.57 * 0.55% = 6.790135 -> $6.79
     expect(
-      calculateCommission({ loanAmount: 1234.57, loanTermInMonths: 120, riskBand: 'MEDIUM' }).totalCommission,
+      calculateCommission({ loanAmount: 1234.57, loanTermInMonths: 120, riskBand: 'MEDIUM' })
+        .totalCommission,
     ).toBe(6.79);
     // 100,000.10 * 0.40% = 400.0004 -> $400.00
     expect(
-      calculateCommission({ loanAmount: 100_000.1, loanTermInMonths: 240, riskBand: 'HIGH' }).totalCommission,
+      calculateCommission({ loanAmount: 100_000.1, loanTermInMonths: 240, riskBand: 'HIGH' })
+        .totalCommission,
     ).toBe(400);
   });
 
   it('handles the largest allowed loan exactly', () => {
     expect(
-      calculateCommission({ loanAmount: 10_000_000, loanTermInMonths: 360, riskBand: 'LOW' }).totalCommission,
+      calculateCommission({ loanAmount: 10_000_000, loanTermInMonths: 360, riskBand: 'LOW' })
+        .totalCommission,
     ).toBe(65_000);
   });
 });
