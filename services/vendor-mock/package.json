@@ -1,0 +1,18 @@
+{
+  "name": "@cq/vendor-mock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mock of the third-party vendor Commission Quote API (api-key auth, random failures, idempotent replay).",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cq/contract": "^0.1.0",
+    "fastify": "^5.12.8",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  }
+}
