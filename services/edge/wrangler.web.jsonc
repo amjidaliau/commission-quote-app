@@ -1,0 +1,28 @@
+// The web app and BFF on a custom domain. Static assets are served directly; only /api/* runs
+// the Worker. Set its key with:
+//   wrangler secret put VENDOR_API_KEY -c wrangler.web.jsonc
+{
+  "name": "cq-web",
+  "main": "src/web.ts",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "lender.amjid.au", "custom_domain": true }],
+  "assets": {
+    "directory": "../../apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "services": [{ "binding": "VENDOR", "service": "cq-vendor-mock" }],
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } },
+  ],
+  "vars": {
+    "VENDOR_TIMEOUT_MS": "2500",
+    "VENDOR_MAX_RETRIES": "2",
+    "VENDOR_TOTAL_BUDGET_MS": "8000",
+  },
+  "observability": { "enabled": true },
+}

@@ -1,0 +1,17 @@
+// The mock vendor. No public route: workers.dev and preview URLs are off, so the only way in is
+// the service binding from cq-web. Set its key with:
+//   wrangler secret put VENDOR_API_KEYS -c wrangler.vendor.jsonc
+{
+  "name": "cq-vendor-mock",
+  "main": "src/vendor.ts",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "VENDOR_FAILURE_RATE": "0.2",
+    "VENDOR_TIMEOUT_RATE": "0.05",
+    "VENDOR_HANG_MS": "10000",
+  },
+  "observability": { "enabled": true },
+}

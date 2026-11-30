@@ -4,6 +4,10 @@
   "private": true,
   "description": "Backend-for-frontend: validates quote requests, holds the vendor API key, calls the vendor with timeouts and retries.",
   "type": "module",
+  "exports": {
+    "./vendor-client": "./src/vendor/commissionQuoteClient.ts",
+    "./errors": "./src/errors.ts"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",

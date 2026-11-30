@@ -15,7 +15,7 @@ export class AppError extends Error {
   }
 }
 
-interface Mapped {
+export interface MappedError {
   status: number;
   code: ApiErrorCode;
   message: string;
@@ -28,7 +28,7 @@ interface Mapped {
  * trying again could help; operators get the detail in the logs. In particular an `auth` failure
  * means OUR api-key is wrong or expired: we log it loudly but tell the user nothing about keys.
  */
-function mapVendorError(error: VendorError): Mapped {
+export function mapVendorError(error: VendorError): MappedError {
   switch (error.kind) {
     case 'timeout':
       return {
@@ -65,7 +65,7 @@ function mapVendorError(error: VendorError): Mapped {
 }
 
 /** Framework errors (bad JSON, wrong content type, oversized body, rate limit) in our envelope. */
-function mapFrameworkError(error: FastifyError): Mapped | undefined {
+function mapFrameworkError(error: FastifyError): MappedError | undefined {
   const status = error.statusCode ?? 500;
   if (status === 429) {
     return { status, code: 'RATE_LIMITED', message: 'Too many quote requests.', retryable: true };
@@ -97,7 +97,7 @@ function mapFrameworkError(error: FastifyError): Mapped | undefined {
   return undefined;
 }
 
-export function toErrorBody(mapped: Mapped, requestId: string): ApiErrorBody {
+export function toErrorBody(mapped: MappedError, requestId: string): ApiErrorBody {
   return {
     error: {
       code: mapped.code,
@@ -111,17 +111,33 @@ export function toErrorBody(mapped: Mapped, requestId: string): ApiErrorBody {
   };
 }
 
-export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
-  let mapped: Mapped;
-
+/** Maps errors we raise on purpose. Runtime-neutral, so the Cloudflare adapter shares it. */
+export function mapKnownError(error: unknown): MappedError | undefined {
   if (error instanceof AppError) {
-    mapped = {
+    return {
       status: error.status,
       code: error.code,
       message: error.message,
       retryable: error.options.retryable ?? false,
       fieldErrors: error.options.fieldErrors,
     };
+  }
+  if (error instanceof VendorError) return mapVendorError(error);
+  return undefined;
+}
+
+export const INTERNAL_ERROR: MappedError = {
+  status: 500,
+  code: 'INTERNAL_ERROR',
+  message: 'Something went wrong on our side.',
+  retryable: true,
+};
+
+export function errorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
+  let mapped: MappedError;
+
+  if (error instanceof AppError) {
+    mapped = mapKnownError(error)!;
   } else if (error instanceof VendorError) {
     mapped = mapVendorError(error);
     const logPayload = { err: { kind: error.kind, message: error.message, ...error.details } };
@@ -133,12 +149,7 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
       request.log.warn(logPayload, 'vendor call failed');
     }
   } else {
-    mapped = mapFrameworkError(error) ?? {
-      status: 500,
-      code: 'INTERNAL_ERROR',
-      message: 'Something went wrong on our side.',
-      retryable: true,
-    };
+    mapped = mapFrameworkError(error) ?? INTERNAL_ERROR;
     if (mapped.status >= 500) request.log.error({ err: error }, 'unhandled error');
   }
 

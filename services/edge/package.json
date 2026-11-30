@@ -1,0 +1,16 @@
+{
+  "name": "@cq/edge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Workers adapter: the same BFF and vendor-mock core, deployed as two Workers.",
+  "type": "module",
+  "scripts": {
+    "build:assets": "npm run build -w @cq/web && cp _headers ../../apps/web/dist/_headers",
+    "dev": "npm run build:assets && npx --yes wrangler@4.169.1 dev -c wrangler.web.jsonc -c wrangler.vendor.jsonc --port 8799",
+    "deploy": "npm run build:assets && npx --yes wrangler@4.169.1 deploy -c wrangler.vendor.jsonc && npx --yes wrangler@4.169.1 deploy -c wrangler.web.jsonc",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1"
+  }
+}

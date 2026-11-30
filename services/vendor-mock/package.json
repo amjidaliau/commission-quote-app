@@ -4,6 +4,9 @@
   "private": true,
   "description": "Mock of the third-party vendor Commission Quote API (api-key auth, random failures, idempotent replay).",
   "type": "module",
+  "exports": {
+    "./core": "./src/core.ts"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",

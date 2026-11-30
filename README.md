@@ -9,81 +9,137 @@ Browser (React)  ──/api/quotes──▶  BFF (Fastify)  ──api-key──�
                                        validation, error mapping
 ```
 
+**Live demo:** https://lender.amjid.au (the vendor is the mock, so about one quote in 70 shows an error on purpose).
+
 ## Contents
 
-- [Quick start](#quick-start)
+- [Installation](#installation)
 - [Running the tests](#running-the-tests)
+- [Troubleshooting](#troubleshooting)
 - [Repository layout](#repository-layout)
 - [How it works](#how-it-works)
 - [Edge cases and how they are handled](#edge-cases-and-how-they-are-handled)
 - [Security](#security)
 - [Configuration](#configuration)
+- [Deploying to Cloudflare (optional)](#deploying-to-cloudflare-optional)
 - [AI usage](#ai-usage)
 - [Trade-offs and what I'd do next](#trade-offs-and-what-id-do-next)
 
 Further reading: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) (why it is built this way) and [docs/vendor-commission-quote-api.openapi.yaml](docs/vendor-commission-quote-api.openapi.yaml) (the vendor contract as mocked).
 
-## Quick start
+## Installation
 
-**Prerequisites:** Node.js 20.12 or later (22 recommended, see `.nvmrc`) and npm. Docker is optional.
+Works on macOS, Linux and Windows. It takes about two minutes, most of it `npm install`.
+
+### 1. Check the prerequisites
+
+| Tool    | Version                                | Check with  |
+| ------- | -------------------------------------- | ----------- |
+| Node.js | 20.12 or later (22 recommended)        | `node -v`   |
+| npm     | 10 or later (comes with Node.js)       | `npm -v`    |
+| Docker  | Optional, only for the container setup | `docker -v` |
+
+If Node.js is missing or older, install the LTS version from [nodejs.org](https://nodejs.org), or with [nvm](https://github.com/nvm-sh/nvm) run `nvm install && nvm use` in the project folder (it reads `.nvmrc`).
+
+### 2. Get the code
+
+Unzip the submission, or clone the repository, then open a terminal in the project folder:
+
+```bash
+cd commission-quote-app
+```
+
+### 3. Install the dependencies
 
 ```bash
 npm install
+```
+
+This installs every workspace (`packages/contract`, `services/vendor-mock`, `services/api`, `services/edge`, `apps/web`) in one go. On npm 11 or later you may see warnings that install scripts were blocked for `esbuild`, `fsevents` or `workerd`; they are harmless, because their binaries arrive as regular packages.
+
+### 4. Start the app
+
+```bash
 npm run dev
 ```
 
-Then open **http://localhost:5190**. (Port 5190 rather than Vite's usual 5173, so it doesn't clash with other local projects.)
-
-`npm run dev` first runs `npm run setup`, which creates `.env` from `.env.example` with a freshly generated vendor API key, if `.env` does not exist yet. It then starts three processes:
+On first run this creates `.env` from `.env.example` with a freshly generated, random vendor API key (`Created .env with a new random vendor API key.`), so there is nothing to configure. It then starts three processes in one terminal, with coloured prefixes:
 
 | Process  | URL                   | What it is                                             |
 | -------- | --------------------- | ------------------------------------------------------ |
 | `web`    | http://localhost:5190 | React app (Vite dev server, proxies `/api` to the BFF) |
-| `api`    | http://127.0.0.1:4000 | Backend-for-frontend                                   |
+| `api`    | http://127.0.0.1:4000 | Backend-for-frontend (holds the vendor key)            |
 | `vendor` | http://127.0.0.1:4010 | Mock vendor Commission Quote API                       |
 
-### Seeing the failure handling
+### 5. Use it
 
-The mock fails about 25% of calls (20% errors, 5% hangs), but the BFF retries, so a user sees an error on roughly 1 to 2% of clicks. To see the error states on demand, make the vendor always fail:
+Open **http://localhost:5190**, enter for example **500000**, **360** months and **Low**, then select **Generate Quote**. You should see a total commission of **$3,250.00** at 0.65%.
+
+To stop everything, press `Ctrl+C` in the terminal.
+
+### 6. (Optional) Check it from the command line
+
+In a second terminal, while `npm run dev` is running:
 
 ```bash
-VENDOR_FAILURE_RATE=1 VENDOR_TIMEOUT_RATE=0 npm run dev   # "service unavailable" with Try again
-VENDOR_FAILURE_RATE=0 VENDOR_TIMEOUT_RATE=1 npm run dev   # timeout after the ~8 s budget
-```
-
-You can also call the APIs directly:
-
-```bash
-# Through the BFF (what the browser does)
+# A quote through the BFF, as the browser does it
 curl -s -X POST http://127.0.0.1:4000/api/quotes \
   -H 'content-type: application/json' \
   -d '{"loanAmount":500000,"loanTermInMonths":360,"riskBand":"LOW"}'
+# {"quoteId":"CQ-...","commissionRate":0.0065,"totalCommission":3250}
 
-# The vendor rejects calls without the key
+# The vendor refuses anyone without the key
 curl -s -X POST http://127.0.0.1:4010/v1/commission-quotes \
   -H 'content-type: application/json' \
   -d '{"loanAmount":500000,"loanTermInMonths":360,"riskBand":"LOW"}'
 # {"error":{"code":"UNAUTHORIZED","message":"A valid api-key header is required."}}
 ```
 
-### With Docker
+### Seeing the failure handling
+
+The mock fails about 25% of calls (20% errors, 5% hangs). The BFF retries, so a user sees an error on only about 1 to 2% of clicks. To see the error screens on demand, change these two lines in `.env` and restart `npm run dev`:
+
+```bash
+VENDOR_FAILURE_RATE=1     # every call fails: "service unavailable" with Try again
+VENDOR_TIMEOUT_RATE=0
+```
+
+```bash
+VENDOR_FAILURE_RATE=0
+VENDOR_TIMEOUT_RATE=1     # every call hangs: "took too long" after the ~8 s budget
+```
+
+Set them back to `0.2` and `0.05` afterwards. On macOS or Linux you can also do it for one run only: `VENDOR_FAILURE_RATE=1 VENDOR_TIMEOUT_RATE=0 npm run dev`.
+
+### Alternative: run it in Docker
 
 ```bash
 npm run setup               # creates .env with the shared key (Compose reads it)
-docker compose up --build   # http://localhost:8080 (set WEB_PORT to change it)
+docker compose up --build   # then open http://localhost:8080
 ```
 
-Only the web container is published. nginx serves the built app and proxies `/api` to the BFF. The vendor mock sits on an internal network that only the BFF can reach, as a real third party would.
+Use `WEB_PORT=9090 docker compose up --build` if port 8080 is taken. Only the web container is published: nginx serves the built app and proxies `/api` to the BFF, and the vendor mock sits on an internal network that only the BFF can reach, as a real third party would. Stop it with `docker compose down`.
 
 ## Running the tests
 
 ```bash
-npm test                 # all 145 tests, about 2 seconds
+npm test                 # all tests, a few seconds
 npm run test:coverage    # with a coverage report
 npm run check            # everything CI runs: lint, format, typecheck, tests, build
 ```
 
-Tests run per workspace project and can be filtered, for example `npx vitest run --project api`.
+Tests run per workspace project and can be filtered, for example `npx vitest run --project api`. They need no running servers and no network: the end-to-end tests start their own servers on random ports.
+
+## Troubleshooting
+
+| Symptom                                                            | Fix                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Port 5190 is already in use`                                      | Another app holds the port. Stop it, or run the web app on another port: `npm run dev -w @cq/web -- --port 5191` (keep the other two processes running with `npm run dev -w @cq/api` and `npm run dev -w @cq/vendor-mock`). |
+| `EADDRINUSE` on 4000 or 4010                                       | Change `API_PORT`, or `VENDOR_PORT` and `VENDOR_BASE_URL`, in `.env`. If you change `API_PORT`, also start the web app with `API_PROXY_TARGET=http://127.0.0.1:<port>`.                                                     |
+| `Invalid API configuration` or `Invalid vendor mock configuration` | `.env` is missing or edited. Delete it and run `npm run setup` to create a fresh one. The message lists every problem.                                                                                                      |
+| Every quote fails with "Couldn't generate the quote"               | The BFF and the mock must share one key. `npm run setup` sets both; if you edited `.env`, make sure `VENDOR_API_KEY` is one of the values in `VENDOR_API_KEYS`.                                                             |
+| `SyntaxError` or `Unsupported engine` on start                     | Node.js is too old. Check `node -v` (20.12 or later).                                                                                                                                                                       |
+| The page loads but quotes hang, then time out                      | Check that the `vendor` process is running in the `npm run dev` output, and that `VENDOR_TIMEOUT_RATE` in `.env` is not `1`.                                                                                                |
 
 ## Repository layout
 
@@ -91,6 +147,7 @@ Tests run per workspace project and can be filtered, for example `npx vitest run
 packages/contract/     The agreed contract: request and response schemas, limits, the BFF error envelope
 services/vendor-mock/  Mock vendor API: auth, validation, pricing, idempotency, simulated failures
 services/api/          BFF: route, vendor client (timeouts, retries), error mapping, config
+services/edge/         Cloudflare Workers adapter: the same BFF and mock core as two Workers
 apps/web/              React app: form, quote state machine, result and error views
 docs/                  Design decisions, vendor OpenAPI contract
 deploy/                nginx config for the web image
@@ -155,6 +212,33 @@ All settings are environment variables, validated at startup. See [`.env.example
 | `VENDOR_TIMEOUT_RATE`    | `0.05`      | Mock: chance of hanging for `VENDOR_HANG_MS` |
 | `RATE_LIMIT_PER_MINUTE`  | `30`        | BFF requests per client per minute           |
 
+## Deploying to Cloudflare (optional)
+
+The live demo runs on Cloudflare Workers from `services/edge`. That package reuses the same core as the Node services (the contract, the BFF's vendor client and error mapping, and the mock's pricing, key check, idempotency and failure simulation), wrapped in two Workers:
+
+| Worker           | Reachable at                                            | Role                                                                      |
+| ---------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `cq-web`         | your custom domain                                      | Serves the built React app (Workers static assets) and runs `/api/quotes` |
+| `cq-vendor-mock` | **nowhere public** (`workers_dev` and preview URLs off) | The mock vendor, reached only through a service binding from `cq-web`     |
+
+The vendor key is a Worker secret, the rate limit uses Cloudflare's rate limiting binding (30 per minute per IP), and `services/edge/_headers` applies the same Content-Security-Policy as the nginx image.
+
+To deploy your own copy (Wrangler is fetched on demand, so it is not part of `npm install`):
+
+```bash
+cd services/edge
+npx --yes wrangler@4.169.1 login                       # once, opens the browser
+# Change "lender.amjid.au" in wrangler.web.jsonc to a domain on your Cloudflare account.
+KEY=$(node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))")
+npm run build:assets
+npx --yes wrangler@4.169.1 deploy -c wrangler.vendor.jsonc
+printf %s "$KEY" | npx --yes wrangler@4.169.1 secret put VENDOR_API_KEYS -c wrangler.vendor.jsonc
+npx --yes wrangler@4.169.1 deploy -c wrangler.web.jsonc
+printf %s "$KEY" | npx --yes wrangler@4.169.1 secret put VENDOR_API_KEY -c wrangler.web.jsonc
+```
+
+To run both Workers locally in Cloudflare's runtime, put `VENDOR_API_KEY=...` and `VENDOR_API_KEYS=...` (same value) in `services/edge/.dev.vars`, then run `npm run dev -w @cq/edge` and open http://localhost:8799.
+
 ## AI usage
 
 I built this with **Claude Code** (Anthropic) as a pair programmer, working in the terminal inside the repository.
@@ -165,6 +249,7 @@ I built this with **Claude Code** (Anthropic) as a pair programmer, working in t
 - **Verification:** beyond the automated tests, the stack was run locally and in Docker, and checked in a browser: the success path, forced vendor failures, validation, phone width, and the production build under its Content-Security-Policy. That browser check found an nginx header-inheritance problem that the tests could not, now fixed.
 - **Browser testing:** a scripted pass in Chrome covered every state: validation (12 bad inputs), keyboard-only use, double clicks, the vendor failing, hanging and recovering, the BFF being down, the rate limit, phone width, dark mode and the production Docker build. It found five problems the unit tests had not: an error message pointing at a reference that wasn't shown, an amount losing its trailing zero (`250,000.5`), the out-of-date notice appearing when nothing had really changed, a header that wrapped on phones, and vendor-attempt logs missing the request ID. All five are fixed and now covered by tests.
 - **Visual design:** the theme follows the lender's public brand palette and typeface (burgundy, plum and red; Mulish, self-hosted). It deliberately uses no logo or brand name, because the repository is public. See [DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md#9-visual-design-brand-palette-without-the-logo).
+- **Deployment:** Claude Code wrote the Cloudflare Workers adapter in `services/edge`, which reuses the existing core instead of rewriting the app. It was tested in-process and in Cloudflare's local runtime (`wrangler dev`) before going live.
 - **Docs:** Claude Code drafted this README and `docs/DESIGN_DECISIONS.md` from our discussion; I edited them.
 
 I have reviewed all of the code and can walk through any part of it, including the trade-offs listed below.

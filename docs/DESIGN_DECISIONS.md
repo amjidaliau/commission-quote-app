@@ -144,3 +144,20 @@ Randomness and time are injected (`random`, `sleep`, `now`), so tests that exerc
 **Cost:** the colours are matched to the public website, not taken from an official design-system package.
 
 **Revisit if:** the bank's design system (tokens, components, logo usage rules) is available. Use it instead.
+
+## 10. One core, two runtimes: Node services and Cloudflare Workers
+
+**Decision:** The live demo runs on Cloudflare Workers through a thin adapter (`services/edge`), not a rewrite. The contract, the BFF's vendor client and error mapping, and the mock's pricing, key check, idempotency and failure simulation are imported unchanged. Only the HTTP shell differs: Fastify for Node, a `fetch` handler for Workers.
+
+**Why:**
+
+- The core was already written against web standards (`fetch`, `AbortSignal`, injected `sleep` and `random`), so it runs on both runtimes. The adapter proves the boundaries are in the right place.
+- **The security design carries over intact.** The vendor Worker has no public URL; only the web Worker reaches it, through a service binding, just as only the BFF reaches the vendor on the Docker network. The key is a Worker secret.
+- Workers give a free, global, TLS-terminated demo on the owner's own domain with no server to run.
+
+**Cost:**
+
+- Two HTTP shells to keep in step. The edge tests wire both Workers together in-process to catch drift.
+- The mock's idempotency store is per Worker isolate, so a replay is only guaranteed within one isolate. Fine for a mock; a real service would use Durable Objects or KV.
+
+**Revisit if:** the services grow framework-specific features (plugins, hooks). Then pick one runtime for production rather than maintaining two shells.
