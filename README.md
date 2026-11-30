@@ -9,6 +9,10 @@ Browser (React)  ──/api/quotes──▶  BFF (Fastify)  ──api-key──�
                                        validation, error mapping
 ```
 
+> **Live demo for testing: https://lender.amjid.au**
+>
+> I've hosted the app on Cloudflare Workers so reviewers can try it without installing anything. It runs the same code as this repository (see [Deploying to Cloudflare](#deploying-to-cloudflare-optional)) against the mock vendor, so about one quote in 70 shows an error on purpose. It's a test deployment for this assessment, not a production service.
+
 ## Contents
 
 - [Installation](#installation)
